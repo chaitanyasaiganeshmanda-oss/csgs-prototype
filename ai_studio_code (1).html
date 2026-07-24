@@ -1,0 +1,986 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSG'S PROTOTYPE | Cyber-Pokédex Python Academy</title>
+    <!-- Google Fonts for Futuristic Cyberpunk Aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Fira+Code:wght@400;600&family=Rajdhani:wght@500;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           DYNAMIC CSS VARIABLES (Customizable via UI)
+           ========================================================= */
+        :root {
+            --bg-color: #080b10;
+            --card-bg: rgba(16, 23, 38, 0.88);
+            --primary-color: #ffde00; /* Pikachu Electric Yellow */
+            --secondary-color: #00f0ff; /* Cyber Cyan */
+            --accent-color: #ff0055; /* Neon Pokéball Red */
+            --text-color: #e2e8f0;
+            --code-bg: #030508;
+            --font-family: 'Rajdhani', sans-serif;
+            --heading-font: 'Orbitron', sans-serif;
+            --code-font: 'Fira Code', monospace;
+            --base-font-size: 16px;
+            --bg-image: radial-gradient(circle at 50% 20%, #1a233a 0%, #080b10 80%);
+            --glow: 0 0 15px rgba(255, 222, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        body {
+            background: var(--bg-color);
+            background-image: var(--bg-image);
+            background-size: cover;
+            background-attachment: fixed;
+            color: var(--text-color);
+            font-family: var(--font-family);
+            font-size: var(--base-font-size);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Header / Pokédex Top Bar */
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background: rgba(10, 14, 23, 0.95);
+            border-bottom: 2px solid var(--secondary-color);
+            box-shadow: 0 4px 20px rgba(0, 240, 255, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            gap: 15px;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .pokedex-lens {
+            width: 35px;
+            height: 35px;
+            background: radial-gradient(circle at 30% 30%, #00ffff, #0055ff);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #00ffff;
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 8px #00ffff; }
+            100% { box-shadow: 0 0 20px #00ffff, 0 0 30px #00f0ff; }
+        }
+
+        h1 {
+            font-family: var(--heading-font);
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: var(--glow);
+        }
+
+        /* Global Search Bar */
+        .search-container {
+            flex: 1;
+            max-width: 500px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.6rem 1.2rem;
+            background: rgba(0, 0, 0, 0.6);
+            border: 2px solid var(--secondary-color);
+            border-radius: 25px;
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 1rem;
+            outline: none;
+            box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.2);
+        }
+
+        .search-input:focus {
+            box-shadow: 0 0 15px var(--secondary-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--secondary-color);
+            border: 2px solid var(--secondary-color);
+            padding: 0.6rem 1.2rem;
+            font-family: var(--heading-font);
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: var(--secondary-color);
+            color: #000;
+            box-shadow: 0 0 15px var(--secondary-color);
+        }
+
+        /* Layout */
+        .layout {
+            display: grid;
+            grid-template-columns: 280px 1fr;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* Sidebar Navigation */
+        aside {
+            background: rgba(5, 8, 15, 0.95);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+        }
+
+        .nav-header {
+            font-family: var(--heading-font);
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            padding-left: 10px;
+        }
+
+        .nav-item {
+            padding: 0.7rem 0.9rem;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            font-weight: bold;
+            font-size: 0.9rem;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 222, 0, 0.12);
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            box-shadow: inset 4px 0 0 var(--primary-color);
+        }
+
+        /* Main Content Panel */
+        main {
+            padding: 2rem;
+            max-width: 1250px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-left: 4px solid var(--primary-color);
+            border-radius: 8px;
+            padding: 1.8rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-family: var(--heading-font);
+            color: var(--primary-color);
+            font-size: 1.4rem;
+        }
+
+        .badge {
+            background: var(--accent-color);
+            color: #fff;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-family: var(--heading-font);
+        }
+
+        /* Split Section: Left Code, Right Pokémon Sprite */
+        .code-pokemon-split {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 1.5rem;
+            align-items: start;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 1000px) {
+            .layout { grid-template-columns: 1fr; }
+            .code-pokemon-split { grid-template-columns: 1fr; }
+        }
+
+        /* Pokémon Card Display */
+        .pokemon-card {
+            background: linear-gradient(135deg, rgba(20, 30, 55, 0.9), rgba(5, 10, 20, 0.95));
+            border: 2px solid var(--secondary-color);
+            border-radius: 10px;
+            padding: 1.2rem;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .pokemon-card img {
+            width: 180px;
+            height: 180px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 10px var(--secondary-color));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .pokemon-name {
+            font-family: var(--heading-font);
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            margin-top: 0.5rem;
+        }
+
+        .pokemon-type {
+            display: inline-block;
+            background: var(--secondary-color);
+            color: #000;
+            font-weight: bold;
+            font-size: 0.75rem;
+            padding: 3px 12px;
+            border-radius: 10px;
+            margin-top: 5px;
+            text-transform: uppercase;
+        }
+
+        /* Code Block Styling */
+        .code-container {
+            background: var(--code-bg);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        .code-header {
+            background: #111622;
+            padding: 0.5rem 1rem;
+            font-family: var(--heading-font);
+            font-size: 0.8rem;
+            color: #888;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        pre {
+            padding: 1.2rem;
+            overflow-x: auto;
+            font-family: var(--code-font);
+            font-size: 0.95em;
+            line-height: 1.6;
+            color: #f8f8f2;
+        }
+
+        /* Syntax Highlighting */
+        .keyword { color: #ff79c6; font-weight: bold; }
+        .function { color: #50fa7b; }
+        .string { color: #f1fa8c; }
+        .comment { color: #6272a4; italic; }
+        .class-name { color: #8be9fd; font-weight: bold; }
+        .number { color: #bd93f9; }
+
+        /* Breakdown Boxes */
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        @media (max-width: 800px) {
+            .breakdown-grid { grid-template-columns: 1fr; }
+        }
+
+        .breakdown-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 6px;
+            padding: 1.2rem;
+        }
+
+        .breakdown-title {
+            font-family: var(--heading-font);
+            color: var(--secondary-color);
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        ul.step-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        ul.step-list li {
+            position: relative;
+            padding-left: 22px;
+            margin-bottom: 0.8rem;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        ul.step-list li::before {
+            content: "►";
+            position: absolute;
+            left: 0;
+            color: var(--primary-color);
+        }
+
+        /* Customization Modal Drawer */
+        .customizer-panel {
+            position: fixed;
+            top: 0;
+            right: -360px;
+            width: 360px;
+            height: 100vh;
+            background: rgba(10, 14, 23, 0.98);
+            border-left: 2px solid var(--primary-color);
+            z-index: 200;
+            padding: 2rem;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.8);
+            transition: right 0.4s ease;
+            backdrop-filter: blur(15px);
+            overflow-y: auto;
+        }
+
+        .customizer-panel.open {
+            right: 0;
+        }
+
+        .custom-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .custom-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-family: var(--heading-font);
+            color: var(--secondary-color);
+            font-size: 0.85rem;
+        }
+
+        .custom-group input, .custom-group select {
+            width: 100%;
+            padding: 0.6rem;
+            background: #030508;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            border-radius: 4px;
+            font-family: var(--font-family);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Pokédex Header -->
+    <header>
+        <div class="logo-container">
+            <div class="pokedex-lens"></div>
+            <h1>CSG'S PROTOTYPE</h1>
+        </div>
+
+        <!-- Global Interactive Search Engine -->
+        <div class="search-container">
+            <input type="text" id="searchInput" class="search-input" placeholder="🔍 Search Python topics (e.g., 'reverse string', 'flask api', 'lists', 'tkinter')...">
+        </div>
+
+        <button class="btn" id="toggleCustomizer">⚡ Deck Config</button>
+    </header>
+
+    <div class="layout">
+        <!-- Sidebar Level Navigation -->
+        <aside id="sidebarNav">
+            <div class="nav-header">// PYTHON MODULES</div>
+            <!-- Injected by JavaScript -->
+        </aside>
+
+        <!-- Main Workspace -->
+        <main id="contentArea">
+            <!-- Dynamic Content Injected Here -->
+        </main>
+    </div>
+
+    <!-- Live Customizer Drawer -->
+    <div class="customizer-panel" id="customizerPanel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h2 style="font-family: var(--heading-font); color: var(--primary-color);">CUSTOMIZER DECK</h2>
+            <button class="btn" id="closeCustomizer" style="padding: 2px 8px;">X</button>
+        </div>
+
+        <div class="custom-group">
+            <label>Primary Neon Color</label>
+            <input type="color" id="primaryColorInput" value="#ffde00">
+        </div>
+
+        <div class="custom-group">
+            <label>Secondary Accent Color</label>
+            <input type="color" id="secondaryColorInput" value="#00f0ff">
+        </div>
+
+        <div class="custom-group">
+            <label>Background Color</label>
+            <input type="color" id="bgColorInput" value="#080b10">
+        </div>
+
+        <div class="custom-group">
+            <label>Font Family</label>
+            <select id="fontSelect">
+                <option value="'Rajdhani', sans-serif">Rajdhani (Futuristic Cyber)</option>
+                <option value="'Roboto', sans-serif">Roboto (Clean Minimal)</option>
+                <option value="'Orbitron', sans-serif">Orbitron (Tech Display)</option>
+                <option value="'Courier New', monospace">Terminal Retro</option>
+            </select>
+        </div>
+
+        <div class="custom-group">
+            <label>Font Size (px)</label>
+            <input type="range" id="fontSizeInput" min="12" max="22" value="16">
+        </div>
+
+        <div class="custom-group">
+            <label>Custom Background Image URL</label>
+            <input type="text" id="bgImageInput" placeholder="Paste image link here...">
+        </div>
+    </div>
+
+    <script>
+        /* Comprehensive Python Knowledgebase with Pokémon Companion Artworks */
+        const pythonModules = [
+            {
+                id: 1,
+                title: "LV.01: Variables, Inputs & Math",
+                badge: "BEGINNER",
+                tags: ["variables", "input", "math", "print", "basics", "numbers"],
+                pokemon: {
+                    name: "Pikachu #025",
+                    type: "Electric",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
+                },
+                code: `<span class="comment"># Variable declaration and user input</span>
+trainer_name = <span class="function">input</span>(<span class="string">"Enter Trainer Name: "</span>)
+electric_level = <span class="function">int</span>(<span class="function">input</span>(<span class="string">"Enter Pikachu Level (1-100): "</span>))
+
+<span class="comment"># Calculation</span>
+base_damage = <span class="number">20</span>
+total_damage = base_damage * electric_level * <span class="number">1.5</span>  <span class="comment"># 1.5x STAB Multiplier</span>
+
+<span class="keyword">print</span>(f<span class="string">"⚡ Trainer {trainer_name}'s Pikachu deals {int(total_damage)} Damage HP!"</span>)`,
+                how: [
+                    "<b>Step 1:</b> Prompts user for inputs using <code>input()</code>.",
+                    "<b>Step 2:</b> Converts string input into an integer via <code>int()</code>.",
+                    "<b>Step 3:</b> Performs arithmetic multiplication for damage values.",
+                    "<b>Step 4:</b> Formats final text output dynamically using f-strings."
+                ],
+                why: [
+                    "<b>Why <code>int()</code>?</b> Standard inputs in Python are text strings. Converting them to integers allows math operations.",
+                    "<b>Why f-strings?</b> Standard string concatenation (<code>+</code>) is slow and messy; f-strings are clean and performant."
+                ],
+                applications: "Calculators, game stat mechanics, scorekeeping, dynamic forms."
+            },
+
+            {
+                id: 2,
+                title: "LV.02: String Manipulation & Slicing",
+                badge: "BEGINNER",
+                tags: ["string", "reverse string", "slice", "upper", "lower", "text"],
+                pokemon: {
+                    name: "Eevee #133",
+                    type: "Normal",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png"
+                },
+                code: `<span class="comment"># Reverse string & text transformations</span>
+text = <span class="string">"Pikachu Evolution Engine"</span>
+
+<span class="comment"># Slicing: [start:stop:step]</span>
+reversed_text = text[::-<span class="number">1</span>] 
+uppercase_text = text.<span class="function">upper</span>()
+words = text.<span class="function">split</span>(<span class="string">" "</span>)
+
+<span class="keyword">print</span>(f<span class="string">"Original: {text}"</span>)
+<span class="keyword">print</span>(f<span class="string">"Reversed: {reversed_text}"</span>)
+<span class="keyword">print</span>(f<span class="string">"Words List: {words}"</span>)`,
+                how: [
+                    "<b>Step 1:</b> `text[::-1]` steps backward through string characters to reverse it.",
+                    "<b>Step 2:</b> `.upper()` transforms all text to uppercase.",
+                    "<b>Step 3:</b> `.split(' ')` converts the sentence into a list of individual words."
+                ],
+                why: [
+                    "<b>Why Slicing?</b> Python slicing handles string manipulation natively without needing loops.",
+                    "<b>Why `.split()`?</b> Crucial for parsing user queries or breaking down documents."
+                ],
+                applications: "Text search algorithms, search bars, data cleansing, password hashing preparation."
+            },
+
+            {
+                id: 3,
+                title: "LV.03: Lists, Dictionaries & Loops",
+                badge: "INTERMEDIATE",
+                tags: ["list", "dictionary", "dict", "loop", "for loop", "filter"],
+                pokemon: {
+                    name: "Bulbasaur #001",
+                    type: "Grass / Poison",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png"
+                },
+                code: `<span class="comment"># Dictionary of lists (Pokédex storage)</span>
+pokedex = {
+    <span class="string">"Bulbasaur"</span>: {<span class="string">"hp"</span>: <span class="number">200</span>, <span class="string">"type"</span>: <span class="string">"Grass"</span>},
+    <span class="string">"Venusaur"</span>: {<span class="string">"hp"</span>: <span class="number">320</span>, <span class="string">"type"</span>: <span class="string">"Grass"</span>}
+}
+
+<span class="comment"># List Comprehension for filtering</span>
+high_hp = [name <span class="keyword">for</span> name, stats <span class="keyword">in</span> pokedex.<span class="function">items</span>() <span class="keyword">if</span> stats[<span class="string">"hp"</span>] > <span class="number">250</span>]
+
+<span class="keyword">for</span> pokemon, stats <span class="keyword">in</span> pokedex.<span class="function">items</span>():
+    <span class="keyword">print</span>(f<span class="string">"🌿 {pokemon} - Type: {stats['type']} | HP: {stats['hp']}"</span>)
+
+<span class="keyword">print</span>(f<span class="string">"🏆 Boss Pokémon: {high_hp}"</span>)`,
+                how: [
+                    "<b>Step 1:</b> Stores nested structured key-value pairs inside dictionaries.",
+                    "<b>Step 2:</b> Uses a single-line List Comprehension to filter Pokémon with HP over 250.",
+                    "<b>Step 3:</b> Iterates using a <code>for</code> loop with `.items()`."
+                ],
+                why: [
+                    "<b>Why Dictionaries?</b> Key lookups are ultra-fast O(1) complexity.",
+                    "<b>Why List Comprehensions?</b> Cleaner, faster, and more pythonic than nested multi-line loops."
+                ],
+                applications: "Database queries, JSON payload responses, inventory systems."
+            },
+
+            {
+                id: 4,
+                title: "LV.04: Functions & Lambda Expressions",
+                badge: "INTERMEDIATE",
+                tags: ["functions", "def", "lambda", "sort", "arguments"],
+                pokemon: {
+                    name: "Charizard #006",
+                    type: "Fire / Flying",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png"
+                },
+                code: `<span class="comment"># Standard Modular Function</span>
+<span class="keyword">def</span> <span class="function">calculate_power</span>(base, level, multiplier=<span class="number">1.2</span>):
+    <span class="keyword">return</span> <span class="function">int</span>((base * level) * multiplier)
+
+<span class="comment"># Anonymous Lambda Function for quick sorting</span>
+attacks = [(<span class="string">"Flamethrower"</span>, <span class="number">90</span>), (<span class="string">"Fire Blast"</span>, <span class="number">110</span>), (<span class="string">"Ember"</span>, <span class="number">40</span>)]
+attacks.<span class="function">sort</span>(key=<span class="keyword">lambda</span> move: move[<span class="number">1</span>], reverse=<span class="keyword">True</span>)
+
+<span class="keyword">print</span>(f<span class="string">"🔥 Strongest Move: {attacks[0][0]} ({attacks[0][1]} DMG)"</span>)
+<span class="keyword">print</span>(f<span class="string">"🔥 Calculated Battle Output: {calculate_power(90, 50)}"</span>)`,
+                how: [
+                    "<b>Step 1:</b> Defines reusable function with default parameters (<code>multiplier=1.2</code>).",
+                    "<b>Step 2:</b> Employs inline <code>lambda</code> function to sort list items by power index."
+                ],
+                why: [
+                    "<b>Why Default Parameters?</b> Prevents function failure if optional arguments are omitted.",
+                    "<b>Why Lambdas?</b> Short, one-line functions used on-the-fly for custom sorting rules."
+                ],
+                applications: "Sorting leaderboards, data pipelines, reusable math modules."
+            },
+
+            {
+                id: 5,
+                title: "LV.05: File I/O & Error Handling",
+                badge: "INTERMEDIATE",
+                tags: ["file", "open", "read", "write", "try except", "error handling"],
+                pokemon: {
+                    name: "Snorlax #143",
+                    type: "Normal",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/143.png"
+                },
+                code: `<span class="comment"># Safe file creation and reading with Try-Except</span>
+filename = <span class="string">"pokedex_logs.txt"</span>
+
+<span class="keyword">try</span>:
+    <span class="keyword">with</span> <span class="function">open</span>(filename, <span class="string">"a"</span>) <span class="keyword">as</span> file:
+        file.<span class="function">write</span>(<span class="string">"Snorlax woke up and entered battle!\\n"</span>)
+    
+    <span class="keyword">with</span> <span class="function">open</span>(filename, <span class="string">"r"</span>) <span class="keyword">as</span> file:
+        logs = file.<span class="function">read</span>()
+        <span class="keyword">print</span>(<span class="string">"--- BATTLE LOGS ---"</span>)
+        <span class="keyword">print</span>(logs)
+
+<span class="keyword">except</span> FileNotFoundError:
+    <span class="keyword">print</span>(<span class="string">"❌ Error: File missing from storage."</span>)
+<span class="keyword">except</span> Exception <span class="keyword">as</span> e:
+    <span class="keyword">print</span>(f<span class="string">"❌ Unexpected Error: {e}"</span>)`,
+                how: [
+                    "<b>Step 1:</b> Opens file in append mode (`'a'`) to write data safely.",
+                    "<b>Step 2:</b> Opens file in read mode (`'r'`) to fetch log entries.",
+                    "<b>Step 3:</b> Uses <code>try-except</code> blocks to intercept runtime errors gracefully."
+                ],
+                why: [
+                    "<b>Why `with open()` context manager?</b> Automatically closes files when finished, preventing file corruption and memory leaks.",
+                    "<b>Why Exception Handling?</b> Prevents full program crashes when missing files or errors occur."
+                ],
+                applications: "Logging events, persistent local storage, app settings management."
+            },
+
+            {
+                id: 6,
+                title: "LV.06: Object-Oriented Programming (OOP)",
+                badge: "ADVANCED",
+                tags: ["oop", "class", "inheritance", "init", "methods", "objects"],
+                pokemon: {
+                    name: "Mewtwo #150",
+                    type: "Psychic",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png"
+                },
+                code: `<span class="keyword">class</span> <span class="class-name">Pokemon</span>:
+    <span class="keyword">def</span> <span class="function">__init__</span>(self, name, power):
+        self.name = name
+        self.power = power
+
+    <span class="keyword">def</span> <span class="function">attack</span>(self):
+        <span class="keyword">return</span> f<span class="string">"🔮 {self.name} unleashes {self.power} Psychic Power!"</span>
+
+<span class="comment"># Inheritance</span>
+<span class="keyword">class</span> <span class="class-name">LegendaryPokemon</span>(Pokemon):
+    <span class="keyword">def</span> <span class="function">psystrike</span>(self):
+        <span class="keyword">return</span> f<span class="string">"⚡ {self.name} executes CRITICAL PSYSTRIKE!"</span>
+
+mewtwo = LegendaryPokemon(<span class="string">"Mewtwo"</span>, <span class="number">9999</span>)
+<span class="keyword">print</span>(mewtwo.attack())
+<span class="keyword">print</span>(mewtwo.psystrike())`,
+                how: [
+                    "<b>Step 1:</b> Creates base class blueprint <code>Pokemon</code>.",
+                    "<b>Step 2:</b> <code>__init__</code> sets instance variables.",
+                    "<b>Step 3:</b> <code>LegendaryPokemon</code> inherits properties from <code>Pokemon</code> and adds exclusive methods."
+                ],
+                why: [
+                    "<b>Why OOP?</b> OOP organizes large codebases into modular, manageable, and reusable entities.",
+                    "<b>Why Inheritance?</b> Prevents code duplication by extending existing class blueprints."
+                ],
+                applications: "Software architecture, game development entities, UI components."
+            },
+
+            {
+                id: 7,
+                title: "LV.07: Web Scraping & HTTP Requests",
+                badge: "ADVANCED",
+                tags: ["web scraping", "requests", "bs4", "beautifulsoup", "http", "api", "json"],
+                pokemon: {
+                    name: "Gengar #094",
+                    type: "Ghost / Poison",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/94.png"
+                },
+                code: `<span class="keyword">import</span> requests
+
+<span class="comment"># Fetching data from an online REST API</span>
+url = <span class="string">"https://pokeapi.co/api/v2/pokemon/gengar"</span>
+response = requests.<span class="function">get</span>(url)
+
+<span class="keyword">if</span> response.status_code == <span class="number">200</span>:
+    data = response.<span class="function">json</span>()
+    name = data[<span class="string">"name"</span>].<span class="function">upper</span>()
+    base_exp = data[<span class="string">"base_experience"</span>]
+    <span class="keyword">print</span>(f<span class="string">"👻 Fetched: {name} | Base EXP: {base_exp}"</span>)
+<span class="keyword">else</span>:
+    <span class="keyword">print</span>(<span class="string">"❌ Failed to reach network API"</span>)`,
+                how: [
+                    "<b>Step 1:</b> Sends an HTTP GET request using `requests.get()`.",
+                    "<b>Step 2:</b> Checks response HTTP status code (200 = Success).",
+                    "<b>Step 3:</b> Converts JSON data string into Python dictionary using `.json()`."
+                ],
+                why: [
+                    "<b>Why `requests`?</b> Most intuitive library in Python for working with web servers, external APIs, and cloud microservices."
+                ],
+                applications: "Data harvesting, automated price trackers, API integrations, web bots."
+            },
+
+            {
+                id: 8,
+                title: "LV.08: Web Apps & Server APIs (Flask)",
+                badge: "WEB DEV - FLASK",
+                tags: ["flask", "web server", "api", "backend", "web app", "routes"],
+                pokemon: {
+                    name: "Lucario #448",
+                    type: "Fighting / Steel",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/448.png"
+                },
+                code: `<span class="keyword">from</span> flask <span class="keyword">import</span> Flask, jsonify
+
+app = Flask(__name__)
+
+db = [{<span class="string">"id"</span>: <span class="number">448</span>, <span class="string">"name"</span>: <span class="string">"Lucario"</span>, <span class="string">"aura"</span>: <span class="number">100</span>}]
+
+@app.route(<span class="string">'/api/aura'</span>, methods=[<span class="string">'GET'</span>])
+<span class="keyword">def</span> <span class="function">get_aura</span>():
+    <span class="keyword">return</span> jsonify({<span class="string">"status"</span>: <span class="string">"online"</span>, <span class="string">"data"</span>: db})
+
+<span class="keyword">if</span> __name__ == <span class="string">'__main__'</span>:
+    app.run(port=<span class="number">5000</span>)`,
+                how: [
+                    "<b>Step 1:</b> Initializes Flask Web Server instance.",
+                    "<b>Step 2:</b> Binds URL route `/api/aura` using decorator `@app.route`.",
+                    "<b>Step 3:</b> Returns JSON response payload for frontend applications."
+                ],
+                why: [
+                    "<b>Why Flask?</b> Lightweight, fast, simple web framework for building REST APIs and server backends."
+                ],
+                applications: "Building custom web applications, REST backend services, microservices."
+            },
+
+            {
+                id: 9,
+                title: "LV.09: Desktop Apps & GUI Windows (Tkinter)",
+                badge: "DESKTOP APP",
+                tags: ["gui", "tkinter", "desktop app", "window", "button", "apps"],
+                pokemon: {
+                    name: "Rayquaza #384",
+                    type: "Dragon / Flying",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png"
+                },
+                code: `<span class="keyword">import</span> tkinter <span class="keyword">as</span> tk
+<span class="keyword">from</span> tkinter <span class="keyword">import</span> messagebox
+
+<span class="keyword">def</span> <span class="function">dragon_ascent</span>():
+    messagebox.showinfo(<span class="string">"Rayquaza Attack"</span>, <span class="string">"🐉 Rayquaza used Dragon Ascent!"</span>)
+
+root = tk.Tk()
+root.title(<span class="string">"Rayquaza Desktop GUI"</span>)
+root.geometry(<span class="string">"300x180"</span>)
+
+btn = tk.Button(root, text=<span class="string">"TRIGGER ATTACK"</span>, command=dragon_ascent, bg=<span class="string">"#00f0ff"</span>)
+btn.pack(pady=<span class="number">40</span>)
+
+root.mainloop()`,
+                how: [
+                    "<b>Step 1:</b> Instantiates desktop UI root window with `tk.Tk()`.",
+                    "<b>Step 2:</b> Creates an interactive button linked to `dragon_ascent` via `command=`.",
+                    "<b>Step 3:</b> Runs `root.mainloop()` event loop."
+                ],
+                why: [
+                    "<b>Why Tkinter?</b> Standard GUI library included out-of-the-box with Python. No setup required."
+                ],
+                applications: "Native desktop software tools, admin tools, graphical utilities."
+            },
+
+            {
+                id: 10,
+                title: "LV.10: Data Science & Analytics (Pandas)",
+                badge: "DATA SCIENCE",
+                tags: ["pandas", "dataframe", "data science", "analytics", "csv", "excel"],
+                pokemon: {
+                    name: "Alakazam #065",
+                    type: "Psychic",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/65.png"
+                },
+                code: `<span class="keyword">import</span> pandas <span class="keyword">as</span> pd
+
+<span class="comment"># Raw dataset setup</span>
+raw_data = {
+    <span class="string">"Pokemon"</span>: [<span class="string">"Alakazam"</span>, <span class="string">"Mewtwo"</span>, <span class="string">"Gengar"</span>],
+    <span class="string">"IQ"</span>: [<span class="number">5000</span>, <span class="number">4500</span>, <span class="number">2000</span>],
+    <span class="string">"SpAtk"</span>: [<span class="number">135</span>, <span class="number">154</span>, <span class="number">130</span>]
+}
+
+<span class="comment"># Create DataFrame</span>
+df = pd.DataFrame(raw_data)
+
+<span class="comment"># Analytics: Filter smart & high special attack Pokemon</span>
+smart_mon = df[df[<span class="string">"IQ"</span>] > <span class="number">3000</span>]
+<span class="keyword">print</span>(smart_mon)`,
+                how: [
+                    "<b>Step 1:</b> Converts structured dictionary data into a Pandas DataFrame object.",
+                    "<b>Step 2:</b> Applies vector filtering (`df['IQ'] > 3000`) without looping."
+                ],
+                why: [
+                    "<b>Why Pandas?</b> Fast data analysis, filtering, and aggregation library built for large data processing."
+                ],
+                applications: "Data analytics, machine learning preprocessing, finance, reporting."
+            }
+        ];
+
+        /* RENDER FUNCTIONS */
+        function renderSidebar(modules) {
+            const sidebarNav = document.getElementById('sidebarNav');
+            sidebarNav.innerHTML = '<div class="nav-header">// PYTHON MODULES</div>';
+
+            modules.forEach(m => {
+                const item = document.createElement('div');
+                item.className = 'nav-item';
+                item.id = `nav-${m.id}`;
+                item.onclick = () => displayModule(m.id);
+                item.innerHTML = `
+                    <span>${m.title.split(':')[0]}</span>
+                    <span style="font-size: 0.75rem; opacity: 0.7;">${m.pokemon.name.split(' ')[0]}</span>
+                `;
+                sidebarNav.appendChild(item);
+            });
+        }
+
+        function displayModule(id) {
+            const m = pythonModules.find(item => item.id === id);
+            if (!m) return;
+
+            // Highlight nav item
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const activeNav = document.getElementById(`nav-${m.id}`);
+            if (activeNav) activeNav.classList.add('active');
+
+            const contentArea = document.getElementById('contentArea');
+            contentArea.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">${m.title}</h2>
+                        <span class="badge">${m.badge}</span>
+                    </div>
+
+                    <!-- Split Grid: Left Code, Right Pokémon Sprite -->
+                    <div class="code-pokemon-split">
+                        <div class="code-container">
+                            <div class="code-header">
+                                <span>PYTHON 3.x CODE</span>
+                                <span>RUNNABLE LOGIC</span>
+                            </div>
+                            <pre><code>${m.code}</code></pre>
+                        </div>
+
+                        <!-- Pokémon Artwork Card -->
+                        <div class="pokemon-card">
+                            <img src="${m.pokemon.img}" alt="${m.pokemon.name}">
+                            <div class="pokemon-name">${m.pokemon.name}</div>
+                            <div class="pokemon-type">${m.pokemon.type}</div>
+                        </div>
+                    </div>
+
+                    <!-- How & Why Breakdown -->
+                    <div class="breakdown-grid">
+                        <div class="breakdown-box">
+                            <h3 class="breakdown-title">⚙️ HOW IT WORKS (STEP-BY-STEP)</h3>
+                            <ul class="step-list">
+                                ${m.how.map(step => `<li>${step}</li>`).join('')}
+                            </ul>
+                        </div>
+
+                        <div class="breakdown-box">
+                            <h3 class="breakdown-title">💡 WHY WE USED THESE FUNCTIONS</h3>
+                            <ul class="step-list">
+                                ${m.why.map(reason => `<li>${reason}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="breakdown-box" style="margin-top: 1rem;">
+                        <h3 class="breakdown-title">🌐 REAL-WORLD APPLICATIONS</h3>
+                        <p style="font-size: 0.95rem; line-height: 1.5;">${m.applications}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* LIVE SEARCH SYSTEM */
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            if (!query) {
+                renderSidebar(pythonModules);
+                displayModule(pythonModules[0].id);
+                return;
+            }
+
+            // Filter modules matching query tags, title, code, or pokemon
+            const filtered = pythonModules.filter(m => 
+                m.title.toLowerCase().includes(query) ||
+                m.code.toLowerCase().includes(query) ||
+                m.pokemon.name.toLowerCase().includes(query) ||
+                m.tags.some(tag => tag.includes(query))
+            );
+
+            if (filtered.length > 0) {
+                renderSidebar(filtered);
+                displayModule(filtered[0].id);
+            } else {
+                const contentArea = document.getElementById('contentArea');
+                contentArea.innerHTML = `
+                    <div class="card" style="text-align: center; padding: 3rem;">
+                        <h2 style="color: var(--accent-color); font-family: var(--heading-font);">🔍 SEARCH QUERY UNKNOWN</h2>
+                        <p style="margin-top: 1rem;">No matching modules found for "<b>${query}</b>". Try searching keywords like <i>'reverse string', 'lists', 'flask', 'tkinter', 'pandas', or 'files'</i>.</p>
+                    </div>
+                `;
+            }
+        });
+
+        /* CUSTOMIZER DRAWER LOGIC */
+        const customizer = document.getElementById('customizerPanel');
+        document.getElementById('toggleCustomizer').addEventListener('click', () => customizer.classList.add('open'));
+        document.getElementById('closeCustomizer').addEventListener('click', () => customizer.classList.remove('open'));
+
+        document.getElementById('primaryColorInput').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--primary-color', e.target.value);
+        });
+
+        document.getElementById('secondaryColorInput').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--secondary-color', e.target.value);
+        });
+
+        document.getElementById('bgColorInput').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--bg-color', e.target.value);
+        });
+
+        document.getElementById('fontSelect').addEventListener('change', (e) => {
+            document.documentElement.style.setProperty('--font-family', e.target.value);
+        });
+
+        document.getElementById('fontSizeInput').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--base-font-size', e.target.value + 'px');
+        });
+
+        document.getElementById('bgImageInput').addEventListener('change', (e) => {
+            const url = e.target.value.trim();
+            if (url) {
+                document.documentElement.style.setProperty('--bg-image', `url('${url}')`);
+            }
+        });
+
+        /* INITIALIZATION */
+        renderSidebar(pythonModules);
+        displayModule(1);
+    </script>
+</body>
+</html>
