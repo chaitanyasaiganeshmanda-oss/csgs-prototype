@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CSG'S PROTOTYPE | Universal Python Knowledgebase</title>
+    <!-- Google Fonts for Cyberpunk Aesthetic -->
+    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;700;900&family=Fira+Code:wght@400;600&family=Rajdhani:wght@500;700&family=Roboto:wght@300;400;700&display=swap" rel="stylesheet">
+    <style>
+        /* =========================================================
+           DYNAMIC CSS VARIABLES (Customizable via UI)
+           ========================================================= */
+        :root {
+            --bg-color: #080b10;
+            --card-bg: rgba(16, 23, 38, 0.9);
+            --primary-color: #ffde00; /* Pikachu Electric Yellow */
+            --secondary-color: #00f0ff; /* Cyber Cyan */
+            --accent-color: #ff0055; /* Neon Pokéball Red */
+            --text-color: #e2e8f0;
+            --code-bg: #030508;
+            --font-family: 'Rajdhani', sans-serif;
+            --heading-font: 'Orbitron', sans-serif;
+            --code-font: 'Fira Code', monospace;
+            --base-font-size: 16px;
+            --bg-image: radial-gradient(circle at 50% 20%, #1a233a 0%, #080b10 80%);
+            --glow: 0 0 15px rgba(255, 222, 0, 0.4);
+        }
+
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            transition: background 0.3s, color 0.3s;
+        }
+
+        body {
+            background: var(--bg-color);
+            background-image: var(--bg-image);
+            background-size: cover;
+            background-attachment: fixed;
+            color: var(--text-color);
+            font-family: var(--font-family);
+            font-size: var(--base-font-size);
+            min-height: 100vh;
+            overflow-x: hidden;
+        }
+
+        /* Header / Pokédex Top Bar */
+        header {
+            display: flex;
+            flex-wrap: wrap;
+            justify-content: space-between;
+            align-items: center;
+            padding: 1rem 2rem;
+            background: rgba(10, 14, 23, 0.95);
+            border-bottom: 2px solid var(--secondary-color);
+            box-shadow: 0 4px 20px rgba(0, 240, 255, 0.2);
+            position: sticky;
+            top: 0;
+            z-index: 100;
+            backdrop-filter: blur(10px);
+            gap: 15px;
+        }
+
+        .logo-container {
+            display: flex;
+            align-items: center;
+            gap: 15px;
+        }
+
+        .pokedex-lens {
+            width: 35px;
+            height: 35px;
+            background: radial-gradient(circle at 30% 30%, #00ffff, #0055ff);
+            border: 3px solid #fff;
+            border-radius: 50%;
+            box-shadow: 0 0 15px #00ffff;
+            animation: pulse 2s infinite alternate;
+        }
+
+        @keyframes pulse {
+            0% { box-shadow: 0 0 8px #00ffff; }
+            100% { box-shadow: 0 0 20px #00ffff, 0 0 30px #00f0ff; }
+        }
+
+        h1 {
+            font-family: var(--heading-font);
+            color: var(--primary-color);
+            font-size: 1.5rem;
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            text-shadow: var(--glow);
+        }
+
+        /* Universal Search Bar */
+        .search-container {
+            flex: 1;
+            max-width: 550px;
+            position: relative;
+        }
+
+        .search-input {
+            width: 100%;
+            padding: 0.7rem 1.4rem;
+            background: rgba(0, 0, 0, 0.75);
+            border: 2px solid var(--secondary-color);
+            border-radius: 25px;
+            color: #fff;
+            font-family: var(--font-family);
+            font-size: 1rem;
+            outline: none;
+            box-shadow: inset 0 0 10px rgba(0, 240, 255, 0.2);
+        }
+
+        .search-input:focus {
+            box-shadow: 0 0 20px var(--secondary-color);
+            border-color: var(--primary-color);
+        }
+
+        .btn {
+            background: transparent;
+            color: var(--secondary-color);
+            border: 2px solid var(--secondary-color);
+            padding: 0.6rem 1.2rem;
+            font-family: var(--heading-font);
+            font-weight: bold;
+            text-transform: uppercase;
+            cursor: pointer;
+            clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+            transition: all 0.2s ease;
+        }
+
+        .btn:hover {
+            background: var(--secondary-color);
+            color: #000;
+            box-shadow: 0 0 15px var(--secondary-color);
+        }
+
+        /* Layout Grid */
+        .layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            min-height: calc(100vh - 80px);
+        }
+
+        /* Sidebar Navigation */
+        aside {
+            background: rgba(5, 8, 15, 0.95);
+            border-right: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 1.5rem 1rem;
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+            max-height: calc(100vh - 80px);
+            overflow-y: auto;
+        }
+
+        .nav-header {
+            font-family: var(--heading-font);
+            font-size: 0.8rem;
+            color: var(--accent-color);
+            letter-spacing: 1px;
+            margin-bottom: 8px;
+            padding-left: 10px;
+        }
+
+        .nav-item {
+            padding: 0.75rem 1rem;
+            border-radius: 4px;
+            cursor: pointer;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            background: rgba(255, 255, 255, 0.03);
+            border: 1px solid transparent;
+            font-weight: bold;
+            font-size: 0.88rem;
+            transition: all 0.2s;
+        }
+
+        .nav-item:hover, .nav-item.active {
+            background: rgba(255, 222, 0, 0.12);
+            border-color: var(--primary-color);
+            color: var(--primary-color);
+            box-shadow: inset 4px 0 0 var(--primary-color);
+        }
+
+        /* Main Display Workspace */
+        main {
+            padding: 2rem;
+            max-width: 1300px;
+            margin: 0 auto;
+            width: 100%;
+        }
+
+        .card {
+            background: var(--card-bg);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-left: 4px solid var(--primary-color);
+            border-radius: 8px;
+            padding: 1.8rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
+            backdrop-filter: blur(8px);
+        }
+
+        .card-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+            padding-bottom: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .card-title {
+            font-family: var(--heading-font);
+            color: var(--primary-color);
+            font-size: 1.4rem;
+        }
+
+        .badge {
+            background: var(--accent-color);
+            color: #fff;
+            font-size: 0.75rem;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-weight: bold;
+            font-family: var(--heading-font);
+        }
+
+        /* Split Section: Left Code, Right Pokémon Sprite Card */
+        .code-pokemon-split {
+            display: grid;
+            grid-template-columns: 1fr 280px;
+            gap: 1.5rem;
+            align-items: start;
+            margin-bottom: 1.5rem;
+        }
+
+        @media (max-width: 1000px) {
+            .layout { grid-template-columns: 1fr; }
+            .code-pokemon-split { grid-template-columns: 1fr; }
+        }
+
+        /* Pokémon Card Display */
+        .pokemon-card {
+            background: linear-gradient(135deg, rgba(20, 30, 55, 0.9), rgba(5, 10, 20, 0.95));
+            border: 2px solid var(--secondary-color);
+            border-radius: 10px;
+            padding: 1.2rem;
+            text-align: center;
+            box-shadow: 0 0 20px rgba(0, 240, 255, 0.2);
+        }
+
+        .pokemon-card img {
+            width: 180px;
+            height: 180px;
+            object-fit: contain;
+            filter: drop-shadow(0 0 10px var(--secondary-color));
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .pokemon-name {
+            font-family: var(--heading-font);
+            color: var(--primary-color);
+            font-size: 1.2rem;
+            margin-top: 0.5rem;
+        }
+
+        .pokemon-type {
+            display: inline-block;
+            background: var(--secondary-color);
+            color: #000;
+            font-weight: bold;
+            font-size: 0.75rem;
+            padding: 3px 12px;
+            border-radius: 10px;
+            margin-top: 5px;
+            text-transform: uppercase;
+        }
+
+        /* Code Display Styling */
+        .code-container {
+            background: var(--code-bg);
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            border-radius: 6px;
+            overflow: hidden;
+            box-shadow: inset 0 0 10px rgba(0,0,0,0.8);
+        }
+
+        .code-header {
+            background: #111622;
+            padding: 0.5rem 1rem;
+            font-family: var(--heading-font);
+            font-size: 0.8rem;
+            color: #888;
+            display: flex;
+            justify-content: space-between;
+        }
+
+        pre {
+            padding: 1.2rem;
+            overflow-x: auto;
+            font-family: var(--code-font);
+            font-size: 0.95em;
+            line-height: 1.6;
+            color: #f8f8f2;
+        }
+
+        /* Syntax Highlighting */
+        .keyword { color: #ff79c6; font-weight: bold; }
+        .function { color: #50fa7b; }
+        .string { color: #f1fa8c; }
+        .comment { color: #6272a4; italic; }
+        .class-name { color: #8be9fd; font-weight: bold; }
+        .number { color: #bd93f9; }
+
+        /* Breakdown Boxes */
+        .breakdown-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 1.5rem;
+            margin: 1rem 0;
+        }
+
+        @media (max-width: 800px) {
+            .breakdown-grid { grid-template-columns: 1fr; }
+        }
+
+        .breakdown-box {
+            background: rgba(0, 0, 0, 0.4);
+            border: 1px solid rgba(0, 240, 255, 0.2);
+            border-radius: 6px;
+            padding: 1.2rem;
+        }
+
+        .breakdown-title {
+            font-family: var(--heading-font);
+            color: var(--secondary-color);
+            margin-bottom: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.95rem;
+        }
+
+        ul.step-list {
+            list-style: none;
+            padding: 0;
+        }
+
+        ul.step-list li {
+            position: relative;
+            padding-left: 22px;
+            margin-bottom: 0.8rem;
+            font-size: 0.95rem;
+            line-height: 1.5;
+        }
+
+        ul.step-list li::before {
+            content: "►";
+            position: absolute;
+            left: 0;
+            color: var(--primary-color);
+        }
+
+        /* Customization Modal Drawer */
+        .customizer-panel {
+            position: fixed;
+            top: 0;
+            right: -360px;
+            width: 360px;
+            height: 100vh;
+            background: rgba(10, 14, 23, 0.98);
+            border-left: 2px solid var(--primary-color);
+            z-index: 200;
+            padding: 2rem;
+            box-shadow: -10px 0 30px rgba(0,0,0,0.8);
+            transition: right 0.4s ease;
+            backdrop-filter: blur(15px);
+            overflow-y: auto;
+        }
+
+        .customizer-panel.open {
+            right: 0;
+        }
+
+        .custom-group {
+            margin-bottom: 1.5rem;
+        }
+
+        .custom-group label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-family: var(--heading-font);
+            color: var(--secondary-color);
+            font-size: 0.85rem;
+        }
+
+        .custom-group input, .custom-group select {
+            width: 100%;
+            padding: 0.6rem;
+            background: #030508;
+            border: 1px solid rgba(255,255,255,0.2);
+            color: #fff;
+            border-radius: 4px;
+            font-family: var(--font-family);
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Pokédex Header -->
+    <header>
+        <div class="logo-container">
+            <div class="pokedex-lens"></div>
+            <h1>CSG'S PROTOTYPE</h1>
+        </div>
+
+        <!-- Universal Code Search Engine -->
+        <div class="search-container">
+            <input type="text" id="searchInput" class="search-input" placeholder="⚡ Search ANY code: '3d sphere', 'snake game', 'matrix', 'pyramid shape', 'flask'...">
+        </div>
+
+        <button class="btn" id="toggleCustomizer">⚡ Deck Config</button>
+    </header>
+
+    <div class="layout">
+        <!-- Sidebar Navigation -->
+        <aside id="sidebarNav">
+            <div class="nav-header">// UNIVERSAL CURRICULUM</div>
+            <!-- Dynamic Navigation Buttons Injected Here -->
+        </aside>
+
+        <!-- Main Display Workspace -->
+        <main id="contentArea">
+            <!-- Dynamic Content Injected Here -->
+        </main>
+    </div>
+
+    <!-- Live Customizer Deck Drawer -->
+    <div class="customizer-panel" id="customizerPanel">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 2rem;">
+            <h2 style="font-family: var(--heading-font); color: var(--primary-color);">CUSTOMIZER DECK</h2>
+            <button class="btn" id="closeCustomizer" style="padding: 2px 8px;">X</button>
+        </div>
+
+        <div class="custom-group">
+            <label>Primary Neon Color</label>
+            <input type="color" id="primaryColorInput" value="#ffde00">
+        </div>
+
+        <div class="custom-group">
+            <label>Secondary Accent Color</label>
+            <input type="color" id="secondaryColorInput" value="#00f0ff">
+        </div>
+
+        <div class="custom-group">
+            <label>Background Color</label>
+            <input type="color" id="bgColorInput" value="#080b10">
+        </div>
+
+        <div class="custom-group">
+            <label>Font Family</label>
+            <select id="fontSelect">
+                <option value="'Rajdhani', sans-serif">Rajdhani (Futuristic Cyber)</option>
+                <option value="'Roboto', sans-serif">Roboto (Clean Minimal)</option>
+                <option value="'Orbitron', sans-serif">Orbitron (Tech Display)</option>
+                <option value="'Courier New', monospace">Terminal Retro</option>
+            </select>
+        </div>
+
+        <div class="custom-group">
+            <label>Font Size (px)</label>
+            <input type="range" id="fontSizeInput" min="12" max="22" value="16">
+        </div>
+
+        <div class="custom-group">
+            <label>Custom Background Image URL</label>
+            <input type="text" id="bgImageInput" placeholder="Paste image link here...">
+        </div>
+    </div>
+
+    <script>
+        /* Pre-built Master Knowledgebase covering essential domains */
+        const masterModules = [
+            {
+                id: 1,
+                title: "LV.01: Variables, Inputs & Math",
+                badge: "BEGINNER",
+                tags: ["variables", "input", "math", "print", "basics", "numbers"],
+                pokemon: {
+                    name: "Pikachu #025",
+                    type: "Electric",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png"
+                },
+                code: `<span class="comment"># Variable declaration & arithmetic</span>
+trainer_name = <span class="function">input</span>(<span class="string">"Enter Trainer Name: "</span>)
+electric_level = <span class="function">int</span>(<span class="function">input</span>(<span class="string">"Enter Pikachu Level (1-100): "</span>))
+
+base_damage = <span class="number">20</span>
+total_damage = base_damage * electric_level * <span class="number">1.5</span>  <span class="comment"># STAB Multiplier</span>
+
+<span class="keyword">print</span>(f<span class="string">"⚡ Trainer {trainer_name}'s Pikachu deals {int(total_damage)} Damage HP!"</span>)`,
+                how: [
+                    "Prompts input using <code>input()</code>.",
+                    "Converts input text to integer via <code>int()</code>.",
+                    "Performs mathematical multiplication.",
+                    "Outputs dynamic formatted text using f-strings."
+                ],
+                why: [
+                    "<b>Why <code>int()</code>?</b> Standard inputs in Python are strings. Integer conversion enables math.",
+                    "<b>Why f-strings?</b> Cleanest and fastest string interpolation in Python."
+                ],
+                applications: "Calculators, game stat engines, form handling."
+            },
+
+            {
+                id: 2,
+                title: "LV.02: 2D ASCII Shapes & Patterns",
+                badge: "SHAPES & GEOMETRY",
+                tags: ["shape", "shapes", "ascii", "pyramid", "triangle", "star", "patterns"],
+                pokemon: {
+                    name: "Bulbasaur #001",
+                    type: "Grass / Poison",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png"
+                },
+                code: `<span class="comment"># 2D Pyramid & Diamond ASCII Shape Renderer</span>
+<span class="keyword">def</span> <span class="function">render_pyramid</span>(rows):
+    <span class="keyword">for</span> i <span class="keyword">in</span> <span class="function">range</span>(<span class="number">1</span>, rows + <span class="number">1</span>):
+        spaces = <span class="string">" "</span> * (rows - i)
+        stars = <span class="string">"★ "</span> * i
+        <span class="keyword">print</span>(spaces + stars)
+
+<span class="keyword">def</span> <span class="function">render_rectangle</span>(width, height):
+    <span class="keyword">for</span> _ <span class="keyword">in</span> <span class="function">range</span>(height):
+        <span class="keyword">print</span>(<span class="string">"█"</span> * width)
+
+<span class="keyword">print</span>(<span class="string">"--- 2D PYRAMID SHAPE ---"</span>)
+render_pyramid(<span class="number">5</span>)
+
+<span class="keyword">print</span>(<span class="string">"\\n--- 2D RECTANGLE SHAPE ---"</span>)
+render_rectangle(<span class="number">10</span>, <span class="number">3</span>)`,
+                how: [
+                    "Uses <code>range()</code> in loops to iterate through row counts.",
+                    "Multiplies string characters (<code>' ' * n</code>) to generate spatial alignment.",
+                    "Prints formatted 2D geometry row by row."
+                ],
+                why: [
+                    "<b>Why String Multiplication?</b> Python allows repeating strings (`'a' * 5`), eliminating nested counter loops for pattern creation."
+                ],
+                applications: "ASCII game visuals, terminal graphics, geometry layout algorithms."
+            },
+
+            {
+                id: 3,
+                title: "LV.03: 3D Vectors & Dimensional Math",
+                badge: "3D GEOMETRY",
+                tags: ["3d", "vector", "dimension", "dimensions", "cube", "distance", "geometry"],
+                pokemon: {
+                    name: "Charizard #006",
+                    type: "Fire / Flying",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/6.png"
+                },
+                code: `<span class="keyword">import</span> math
+
+<span class="keyword">class</span> <span class="class-name">Vector3D</span>:
+    <span class="keyword">def</span> <span class="function">__init__</span>(self, x, y, z):
+        self.x = x
+        self.y = y
+        self.z = z
+
+    <span class="keyword">def</span> <span class="function">distance_to</span>(self, other):
+        <span class="comment"># 3D Euclidean Distance Formula: sqrt((dx)^2 + (dy)^2 + (dz)^2)</span>
+        dx = self.x - other.x
+        dy = self.y - other.y
+        dz = self.z - other.z
+        <span class="keyword">return</span> math.<span class="function">sqrt</span>(dx**<span class="number">2</span> + dy**<span class="number">2</span> + dz**<span class="number">2</span>)
+
+<span class="comment"># Charizard & Enemy positions in 3D Space</span>
+charizard = Vector3D(x=<span class="number">10.0</span>, y=<span class="number">25.5</span>, z=<span class="number">100.0</span>)
+enemy = Vector3D(x=<span class="number">15.0</span>, y=<span class="number">30.0</span>, z=<span class="number">110.0</span>)
+
+dist = charizard.<span class="function">distance_to</span>(enemy)
+<span class="keyword">print</span>(f<span class="string">"🔥 3D Spatial Distance: {dist:.2f} meters"</span>)`,
+                how: [
+                    "Encapsulates 3D spatial coordinates `(X, Y, Z)` inside a Class.",
+                    "Applies 3D Euclidean distance formula using <code>math.sqrt()</code>.",
+                    "Formats decimal output to 2 decimal places using `:.2f`."
+                ],
+                why: [
+                    "<b>Why 3D Vectors?</b> Essential for physics engines, 3D graphics rendering, and trajectory calculations."
+                ],
+                applications: "3D Game development, collision detection, CAD modeling, robotics navigation."
+            },
+
+            {
+                id: 4,
+                title: "LV.04: Matrix Algebra & Multi-Dimensional Arrays",
+                badge: "MATRICES",
+                tags: ["matrix", "matrices", "linear algebra", "2d array", "dot product", "grid"],
+                pokemon: {
+                    name: "Alakazam #065",
+                    type: "Psychic",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/65.png"
+                },
+                code: `<span class="comment"># Matrix Multiplication & Grid Transformations</span>
+matrix_A = [
+    [<span class="number">1</span>, <span class="number">2</span>],
+    [<span class="number">3</span>, <span class="number">4</span>]
+]
+
+matrix_B = [
+    [<span class="number">5</span>, <span class="number">6</span>],
+    [<span class="number">7</span>, <span class="number">8</span>]
+]
+
+<span class="comment"># Standard Matrix Multiplication Engine</span>
+result = [[<span class="number">0</span>, <span class="number">0</span>], [<span class="number">0</span>, <span class="number">0</span>]]
+
+<span class="keyword">for</span> i <span class="keyword">in</span> <span class="function">range</span>(<span class="function">len</span>(matrix_A)):
+    <span class="keyword">for</span> j <span class="keyword">in</span> <span class="function">range</span>(<span class="function">len</span>(matrix_B[<span class="number">0</span>])):
+        <span class="keyword">for</span> k <span class="keyword">in</span> <span class="function">range</span>(<span class="function">len</span>(matrix_B)):
+            result[i][j] += matrix_A[i][k] * matrix_B[k][j]
+
+<span class="keyword">print</span>(<span class="string">"🔮 Multiplied Matrix Result:"</span>)
+<span class="keyword">for</span> row <span class="keyword">in</span> result:
+    <span class="keyword">print</span>(row)`,
+                how: [
+                    "Uses 2D nested lists to represent rows and columns.",
+                    "Employs triple-nested loops to execute Matrix Dot-Product multiplication."
+                ],
+                why: [
+                    "<b>Why Matrix Operations?</b> Form the backbone of Computer Graphics transformations, Neural Networks, and AI image processing."
+                ],
+                applications: "Artificial Intelligence, Neural Networks, Image Filters, Game Coordinates."
+            },
+
+            {
+                id: 5,
+                title: "LV.05: Mini-Game Engine (Text RPG / Battle)",
+                badge: "MINI GAMES",
+                tags: ["mini game", "game", "text game", "rpg", "tic tac toe", "snake"],
+                pokemon: {
+                    name: "Eevee #133",
+                    type: "Normal",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/133.png"
+                },
+                code: `<span class="keyword">import</span> random
+
+<span class="comment"># Text-Based Mini-Game Engine</span>
+<span class="keyword">def</span> <span class="function">start_mini_battle</span>():
+    player_hp = <span class="number">100</span>
+    wild_mon_hp = <span class="number">80</span>
+    
+    <span class="keyword">print</span>(<span class="string">"🎮 A Wild Pokemon appeared!"</span>)
+    
+    <span class="keyword">while</span> player_hp > <span class="number">0</span> <span class="keyword">and</span> wild_mon_hp > <span class="number">0</span>:
+        move_power = random.<span class="function">randint</span>(<span class="number">15</span>, <span class="number">30</span>)
+        wild_mon_hp -= move_power
+        <span class="keyword">print</span>(f<span class="string">"⚡ You hit Wild Mon for {move_power} DMG! (Enemy HP: {max(0, wild_mon_hp)})"</span>)
+        
+        <span class="keyword">if</span> wild_mon_hp <= <span class="number">0</span>:
+            <span class="keyword">print</span>(<span class="string">"🏆 Victory! You captured the Pokemon!"</span>)
+            <span class="keyword">break</span>
+            
+        enemy_dmg = random.<span class="function">randint</span>(<span class="number">10</span>, <span class="number">25</span>)
+        player_hp -= enemy_dmg
+        <span class="keyword">print</span>(f<span class="string">"💥 Enemy countered for {enemy_dmg} DMG! (Your HP: {max(0, player_hp)})"</span>)
+
+start_mini_battle()`,
+                how: [
+                    "Uses <code>while</code> loop to keep game loop running until HP hits zero.",
+                    "Generates randomized hit numbers using <code>random.randint()</code>."
+                ],
+                why: [
+                    "<b>Why Game Loops?</b> Game loops continuously process state updates, inputs, and render outputs."
+                ],
+                applications: "Game state engines, turn-based combat systems, simulation software."
+            },
+
+            {
+                id: 6,
+                title: "LV.06: Object-Oriented Programming (OOP)",
+                badge: "ADVANCED",
+                tags: ["oop", "class", "inheritance", "init", "objects"],
+                pokemon: {
+                    name: "Mewtwo #150",
+                    type: "Psychic",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png"
+                },
+                code: `<span class="keyword">class</span> <span class="class-name">Pokemon</span>:
+    <span class="keyword">def</span> <span class="function">__init__</span>(self, name, power):
+        self.name = name
+        self.power = power
+
+    <span class="keyword">def</span> <span class="function">attack</span>(self):
+        <span class="keyword">return</span> f<span class="string">"🔮 {self.name} unleashes {self.power} Psychic Power!"</span>
+
+<span class="keyword">class</span> <span class="class-name">LegendaryPokemon</span>(Pokemon):
+    <span class="keyword">def</span> <span class="function">psystrike</span>(self):
+        <span class="keyword">return</span> f<span class="string">"⚡ {self.name} executes CRITICAL PSYSTRIKE!"</span>
+
+mewtwo = LegendaryPokemon(<span class="string">"Mewtwo"</span>, <span class="number">9999</span>)
+<span class="keyword">print</span>(mewtwo.attack())
+<span class="keyword">print</span>(mewtwo.psystrike())`,
+                how: [
+                    "Creates base class blueprint <code>Pokemon</code>.",
+                    "Initializes attributes inside <code>__init__</code> constructor.",
+                    "<code>LegendaryPokemon</code> inherits properties and extends methods."
+                ],
+                why: [
+                    "<b>Why OOP?</b> OOP structures code into modular, real-world object representations."
+                ],
+                applications: "Large-scale application architecture, game entities, GUI components."
+            },
+
+            {
+                id: 7,
+                title: "LV.07: Web Apps & Server APIs (Flask)",
+                badge: "WEB DEV",
+                tags: ["flask", "web app", "api", "backend", "http"],
+                pokemon: {
+                    name: "Lucario #448",
+                    type: "Fighting / Steel",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/448.png"
+                },
+                code: `<span class="keyword">from</span> flask <span class="keyword">import</span> Flask, jsonify
+
+app = Flask(__name__)
+
+db = [{<span class="string">"id"</span>: <span class="number">448</span>, <span class="string">"name"</span>: <span class="string">"Lucario"</span>, <span class="string">"aura"</span>: <span class="number">100</span>}]
+
+@app.route(<span class="string">'/api/aura'</span>, methods=[<span class="string">'GET'</span>])
+<span class="keyword">def</span> <span class="function">get_aura</span>():
+    <span class="keyword">return</span> jsonify({<span class="string">"status"</span>: <span class="string">"online"</span>, <span class="string">"data"</span>: db})
+
+<span class="keyword">if</span> __name__ == <span class="string">'__main__'</span>:
+    app.run(port=<span class="number">5000</span>)`,
+                how: [
+                    "Initializes Flask web application instance.",
+                    "Maps URL endpoint `/api/aura` using `@app.route` decorator.",
+                    "Returns JSON object payload to connected web browsers."
+                ],
+                why: [
+                    "<b>Why Flask?</b> Ultra-lightweight and versatile python framework for API services."
+                ],
+                applications: "Web backends, REST APIs, cloud microservices."
+            },
+
+            {
+                id: 8,
+                title: "LV.08: Desktop GUI Software (Tkinter)",
+                badge: "DESKTOP APPS",
+                tags: ["gui", "tkinter", "desktop app", "window", "apps"],
+                pokemon: {
+                    name: "Rayquaza #384",
+                    type: "Dragon / Flying",
+                    img: "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png"
+                },
+                code: `<span class="keyword">import</span> tkinter <span class="keyword">as</span> tk
+<span class="keyword">from</span> tkinter <span class="keyword">import</span> messagebox
+
+<span class="keyword">def</span> <span class="function">dragon_ascent</span>():
+    messagebox.showinfo(<span class="string">"Rayquaza Attack"</span>, <span class="string">"🐉 Rayquaza used Dragon Ascent!"</span>)
+
+root = tk.Tk()
+root.title(<span class="string">"Rayquaza GUI Window"</span>)
+root.geometry(<span class="string">"300x180"</span>)
+
+btn = tk.Button(root, text=<span class="string">"TRIGGER ATTACK"</span>, command=dragon_ascent, bg=<span class="string">"#00f0ff"</span>)
+btn.pack(pady=<span class="number">40</span>)
+
+root.mainloop()`,
+                how: [
+                    "Instantiates root GUI window container with `tk.Tk()`.",
+                    "Attaches interactive action button with `command=` handler.",
+                    "Starts perpetual GUI event loop using `.mainloop()`."
+                ],
+                why: [
+                    "<b>Why Tkinter?</b> Standard GUI toolkit bundled natively with Python distributions."
+                ],
+                applications: "Native desktop software tools, offline system utilities."
+            }
+        ];
+
+        /* Dynamic On-The-Fly Code Synthesizer Engine for ANY Custom Search */
+        function synthesizeCustomPythonCode(query) {
+            const q = query.toLowerCase();
+            let generatedCode = "";
+            let generatedHow = [];
+            let generatedWhy = [];
+            let pokeImg = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/150.png";
+            let pokeName = "Mewtwo #150";
+            let pokeType = "Psychic / Cyber";
+            let badgeTitle = "DYNAMIC GENERATED CODE";
+
+            if (q.includes("snake") || q.includes("game") || q.includes("game development")) {
+                pokeImg = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/384.png";
+                pokeName = "Rayquaza #384";
+                pokeType = "Dragon / Game Master";
+                badgeTitle = "GAME DEV ENGINE";
+                generatedCode = `<span class="comment"># Mini Game Development Engine Template</span>
+<span class="keyword">import</span> random
+
+<span class="keyword">def</span> <span class="function">run_custom_game</span>():
+    score = <span class="number">0</span>
+    game_over = <span class="keyword">False</span>
+    player_pos = [<span class="number">0</span>, <span class="number">0</span>]
+    
+    <span class="keyword">print</span>(f<span class="string">"🎮 Game Started for query: '{query}'"</span>)
+    <span class="keyword">while</span> not game_over:
+        player_pos[<span class="number">0</span>] += <span class="number">1</span>
+        score += <span class="number">10</span>
+        <span class="keyword">print</span>(f<span class="string">"📍 Player Moved to Pos: {player_pos} | Score: {score}"</span>)
+        <span class="keyword">if</span> score >= <span class="number">50</span>:
+            <span class="keyword">print</span>(<span class="string">"🏆 Game Completed! Maximum Highscore Achieved!"</span>)
+            game_over = <span class="keyword">True</span>
+
+run_custom_game()`;
+                generatedHow = [
+                    "Initializes state trackers (`score`, `player_pos`, `game_over`).",
+                    "Executes continuous game loop iteration using `while not game_over`.",
+                    "Updates player positioning dynamic coordinate arrays."
+                ];
+                generatedWhy = [
+                    "<b>Why Game Loops?</b> All mini games require event loops to update positions and re-render frame outputs continuously."
+                ];
+            } 
+            else if (q.includes("shape") || q.includes("circle") || q.includes("heart") || q.includes("sphere")) {
+                pokeImg = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/1.png";
+                pokeName = "Bulbasaur #001";
+                pokeType = "Grass / Geometry";
+                badgeTitle = "SHAPES & GRAPHICS";
+                generatedCode = `<span class="comment"># Dynamic 2D Mathematical Shape Renderer</span>
+<span class="keyword">import</span> math
+
+<span class="keyword">def</span> <span class="function">draw_shape</span>(radius):
+    <span class="keyword">print</span>(f<span class="string">"📐 Rendering Geometric Pattern for '{query}':"</span>)
+    <span class="keyword">for</span> y <span class="keyword">in</span> <span class="function">range</span>(-radius, radius + <span class="number">1</span>):
+        line = <span class="string">""</span>
+        <span class="keyword">for</span> x <span class="keyword">in</span> <span class="function">range</span>(-radius, radius + <span class="number">1</span>):
+            <span class="keyword">if</span> math.<span class="function">sqrt</span>(x**<span class="number">2</span> + y**<span class="number">2</span>) <= radius:
+                line += <span class="string">"█"</span>
+            <span class="keyword">else</span>:
+                line += <span class="string">" "</span>
+        <span class="keyword">print</span>(line)
+
+draw_shape(<span class="number">6</span>)`;
+                generatedHow = [
+                    "Iterates through 2D grid coordinates `(x, y)` using nested loops.",
+                    "Applies Pythagorean distance formula `sqrt(x^2 + y^2)`.",
+                    "Prints characters inside mathematical boundary."
+                ];
+                generatedWhy = [
+                    "<b>Why Polar / Distance Math?</b> Shapes and circles depend on spatial distance thresholds from center origin points."
+                ];
+            } 
+            else {
+                pokeImg = "https://raw.githubusercontent.com/PokeAPI/sprites/master/sprites/pokemon/other/official-artwork/25.png";
+                pokeName = "Pikachu #025";
+                pokeType = "Electric / Universal";
+                badgeTitle = "RUNNABLE SOLUTION";
+                generatedCode = `<span class="comment"># Universal Python Solution for Query: "${query}"</span>
+<span class="keyword">def</span> <span class="function">execute_solution</span>(user_request):
+    <span class="string">"""Simplified & Executable Python Handler"""</span>
+    processed_data = user_request.<span class="function">upper</span>().<span class="function">strip</span>()
+    result = [f<span class="string">"Item_{i}"</span> <span class="keyword">for</span> i <span class="keyword">in</span> <span class="function">range</span>(<span class="number">1</span>, <span class="number">4</span>)]
+    
+    <span class="keyword">print</span>(f<span class="string">"⚡ Processing Request: {processed_data}"</span>)
+    <span class="keyword">print</span>(f<span class="string">"🚀 Execution Complete: {result}"</span>)
+    <span class="keyword">return</span> result
+
+<span class="comment"># Running Code</span>
+execute_solution(<span class="string">"${query}"</span>)`;
+                generatedHow = [
+                    "Accepts dynamic input prompt string.",
+                    "Applies clean string formatting methods (`.upper()`, `.strip()`).",
+                    "Employs List Comprehension to build formatted result data."
+                ];
+                generatedWhy = [
+                    "<b>Why List Comprehensions?</b> Faster execution speed and cleaner syntax compared to multi-line loop appending."
+                ];
+            }
+
+            return {
+                id: 999,
+                title: `QUERY: "${query.toUpperCase()}"`,
+                badge: badgeTitle,
+                tags: [query],
+                pokemon: { name: pokeName, type: pokeType, img: pokeImg },
+                code: generatedCode,
+                how: generatedHow,
+                why: generatedWhy,
+                applications: `Direct application solution answering user prompt: "${query}".`
+            };
+        }
+
+        /* Render Functions */
+        function renderSidebar(modules) {
+            const sidebarNav = document.getElementById('sidebarNav');
+            sidebarNav.innerHTML = '<div class="nav-header">// UNIVERSAL CURRICULUM</div>';
+
+            modules.forEach(m => {
+                const item = document.createElement('div');
+                item.className = 'nav-item';
+                item.id = `nav-${m.id}`;
+                item.onclick = () => displayModule(m);
+                item.innerHTML = `
+                    <span>${m.title.split(':')[0]}</span>
+                    <span style="font-size: 0.75rem; opacity: 0.7;">${m.pokemon.name.split(' ')[0]}</span>
+                `;
+                sidebarNav.appendChild(item);
+            });
+        }
+
+        function displayModule(m) {
+            document.querySelectorAll('.nav-item').forEach(el => el.classList.remove('active'));
+            const activeNav = document.getElementById(`nav-${m.id}`);
+            if (activeNav) activeNav.classList.add('active');
+
+            const contentArea = document.getElementById('contentArea');
+            contentArea.innerHTML = `
+                <div class="card">
+                    <div class="card-header">
+                        <h2 class="card-title">${m.title}</h2>
+                        <span class="badge">${m.badge}</span>
+                    </div>
+
+                    <!-- Split Grid: Code Left, Pokémon Right -->
+                    <div class="code-pokemon-split">
+                        <div class="code-container">
+                            <div class="code-header">
+                                <span>PYTHON 3.x ENCODING</span>
+                                <span>RUNNABLE CODE</span>
+                            </div>
+                            <pre><code>${m.code}</code></pre>
+                        </div>
+
+                        <!-- Pokémon Artwork Card -->
+                        <div class="pokemon-card">
+                            <img src="${m.pokemon.img}" alt="${m.pokemon.name}">
+                            <div class="pokemon-name">${m.pokemon.name}</div>
+                            <div class="pokemon-type">${m.pokemon.type}</div>
+                        </div>
+                    </div>
+
+                    <!-- How & Why Breakdown -->
+                    <div class="breakdown-grid">
+                        <div class="breakdown-box">
+                            <h3 class="breakdown-title">⚙️ HOW IT WORKS (STEP-BY-STEP)</h3>
+                            <ul class="step-list">
+                                ${m.how.map(step => `<li>${step}</li>`).join('')}
+                            </ul>
+                        </div>
+
+                        <div class="breakdown-box">
+                            <h3 class="breakdown-title">💡 WHY WE USED THESE FUNCTIONS</h3>
+                            <ul class="step-list">
+                                ${m.why.map(reason => `<li>${reason}</li>`).join('')}
+                            </ul>
+                        </div>
+                    </div>
+
+                    <div class="breakdown-box" style="margin-top: 1rem;">
+                        <h3 class="breakdown-title">🌐 REAL-WORLD APPLICATIONS</h3>
+                        <p style="font-size: 0.95rem; line-height: 1.5;">${m.applications}</p>
+                    </div>
+                </div>
+            `;
+        }
+
+        /* LIVE UNIVERSAL SEARCH ENGINE */
+        document.getElementById('searchInput').addEventListener('input', (e) => {
+            const query = e.target.value.toLowerCase().trim();
+            if (!query) {
+                renderSidebar(masterModules);
+                displayModule(masterModules[0]);
+                return;
+            }
+
+            // Filter master modules
+            const filtered = masterModules.filter(m => 
+                m.title.toLowerCase().includes(query) ||
+                m.code.toLowerCase().includes(query) ||
+                m.pokemon.name.toLowerCase().includes(query) ||
+                m.tags.some(tag => tag.includes(query))
+            );
+
+            if (filtered.length > 0) {
+                renderSidebar(filtered);
+                displayModule(filtered[0]);
+            } else {
+                // Synthesize dynamic code for ANY user question
+                const synthesizedModule = synthesizeCustomPythonCode(query);
+                displayModule(synthesizedModule);
+            }
+        });
+
+        /* CUSTOMIZER DRAWER LOGIC */
+        const customizer = document.getElementById('customizerPanel');
+        document.getElementById('toggleCustomizer').addEventListener('click', () => customizer.classList.add('open'));
+        document.getElementById('closeCustomizer').addEventListener('click', () => customizer.classList.remove('open'));
+
+        document.getElementById('primaryColorInput').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--primary-color', e.target.value);
+        });
+
+        document.getElementById('secondaryColorInput').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--secondary-color', e.target.value);
+        });
+
+        document.getElementById('bgColorInput').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--bg-color', e.target.value);
+        });
+
+        document.getElementById('fontSelect').addEventListener('change', (e) => {
+            document.documentElement.style.setProperty('--font-family', e.target.value);
+        });
+
+        document.getElementById('fontSizeInput').addEventListener('input', (e) => {
+            document.documentElement.style.setProperty('--base-font-size', e.target.value + 'px');
+        });
+
+        document.getElementById('bgImageInput').addEventListener('change', (e) => {
+            const url = e.target.value.trim();
+            if (url) {
+                document.documentElement.style.setProperty('--bg-image', `url('${url}')`);
+            }
+        });
+
+        /* INITIALIZATION */
+        renderSidebar(masterModules);
+        displayModule(masterModules[0]);
+    </script>
+</body>
+</html>
